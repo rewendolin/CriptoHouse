@@ -78,6 +78,17 @@ for (const bill of evm) {
   }
 }
 
+/* ── 🪐 Jupiter Lend (Solana): mismo aviso de salud que Aave ── */
+for (const bill of (D.billeteras || []).filter((x) => C.tipoDireccion(x.dir) === 'SOL')) {
+  for (const x of await C.jupiterLend(bill.dir).catch(() => [])) {
+    if (x.hf == null) continue;
+    const k = 'jup-' + bill.dir + '-' + x.puesto[0].sym, nivel = x.hf < 1.15 ? 2 : x.hf < 1.3 ? 1 : 0;
+    const antes = estado[k]?.nivel ?? 0;
+    estado[k] = { nivel: nivel > 0 || x.hf > 1.4 ? nivel : antes, hf: x.hf };
+    if (nivel > antes) await avisar(titulo(`${nivel === 2 ? '🚨' : '⚠️'} Jupiter Lend en peligro (${nombre(bill.dir)})`), `Salud ${x.hf.toFixed(2)}. Por debajo de 1 te liquidan. Añade garantía o devuelve parte de la deuda.`, nivel === 2 ? 'urgent' : 'high', 'warning');
+  }
+}
+
 /* ── 🎯 Alarmas de precio que me pidas (datos.json → alarmas) ── */
 const alarmas = D.alarmas || [];
 if (alarmas.length) {

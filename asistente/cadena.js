@@ -410,6 +410,23 @@
     }));
     return out;
   }
+  // 🪐 Jupiter Lend (Solana): lo puesto de garantía y lo que se debe, con el mismo formato que aave()
+  async function jupiterLend(owner) {
+    const r = await fetch('https://lite-api.jup.ag/lend/v1/borrow/positions?users=' + owner);
+    if (!r.ok) throw new Error('jupiter ' + r.status);
+    const out = [];
+    for (const p of await r.json()) {
+      const v = p.vault, st = v.supplyToken, bt = v.borrowToken;
+      const col = Number(p.supply) / 10 ** st.decimals, deu = Number(p.borrow) / 10 ** bt.decimals;
+      if (p.isLiquidated || col < 1e-9) continue;
+      const sym = (t) => t.uiSymbol === 'WSOL' ? 'SOL' : t.uiSymbol, lt = Number(v.liquidationThreshold) / 1000;
+      const colUSD = col * Number(st.price), deudaUSD = deu * Number(bt.price);
+      out.push({ red: 'solana', proto: 'Jupiter Lend', colUSD, deudaUSD, hf: deu > 0 ? colUSD * lt / deudaUSD : null,
+        puesto: [{ sym: sym(st), cant: col, lt, apy: Number(v.supplyRate) / 100 }],
+        debe: deu > 0 ? [{ sym: sym(bt), cant: deu, apy: Number(v.borrowRate) / 100 }] : [] });
+    }
+    return out;
+  }
   // Todos los movimientos de una billetera en Aave (para saber cuándo empezó y cuánto puso de su bolsillo)
   async function movimientosAave(red, owner, desdeBloque) {
     const { pool } = AAVE[red], desde = desdeBloque || AAVE[red].desde, U = dir(owner).replace(/^/, '0x');
@@ -457,5 +474,5 @@
     return null;
   }
 
-  g.Cadena = { token, añadidosV3, posicionesV3, idsV4, leerV4, leerV3, historial, saldos, precios, tipoDireccion, rpc, logs, aave, movimientosAave, precioPasado, AAVE };
+  g.Cadena = { token, añadidosV3, posicionesV3, idsV4, leerV4, leerV3, historial, saldos, precios, tipoDireccion, rpc, logs, aave, jupiterLend, movimientosAave, precioPasado, AAVE };
 })(typeof window !== 'undefined' ? window : globalThis);
